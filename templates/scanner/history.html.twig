@@ -1,0 +1,223 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des scans - Scanner{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: linear-gradient(135deg, #0d0f1a, #1a1f2e);
+        font-family: 'Poppins', sans-serif;
+        color: #fff;
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    .history-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .header h1 {
+        font-size: 2.5rem;
+        background: linear-gradient(90deg, #00ffaa, #00e0ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .btn-back {
+        padding: 10px 20px;
+        background: rgba(255,255,255,0.1);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    .btn-back:hover {
+        background: rgba(255,255,255,0.2);
+    }
+
+    .stats {
+        background: rgba(255,255,255,0.05);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+
+    .scan-item {
+        background: rgba(255,255,255,0.05);
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        border-left: 4px solid;
+        transition: all 0.3s;
+    }
+
+    .scan-item:hover {
+        background: rgba(255,255,255,0.08);
+        transform: translateX(5px);
+    }
+
+    .scan-item.success { border-left-color: #2cbf5f; }
+    .scan-item.error { border-left-color: #ff4d4d; }
+
+    .scan-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .scan-meta {
+        color: #ccc;
+        font-size: 0.9rem;
+    }
+
+    .score-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: 600;
+        margin-left: 10px;
+    }
+
+    .score-high { background: #2cbf5f; }
+    .score-medium { background: #ffa500; }
+    .score-low { background: #ff4d4d; }
+
+    .btn-view {
+        padding: 8px 16px;
+        background: linear-gradient(135deg, #57a6ff, #2c79cf);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+    }
+
+    .btn-view:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(87,166,255,0.4);
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 30px;
+    }
+
+    .pagination a,
+    .pagination span {
+        padding: 10px 15px;
+        background: rgba(255,255,255,0.1);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    .pagination a:hover {
+        background: rgba(255,255,255,0.2);
+    }
+
+    .pagination .current {
+        background: linear-gradient(135deg, #57ff8a, #2cbf5f);
+        font-weight: 600;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #ccc;
+    }
+
+    .empty-state h2 {
+        color: #00ffaa;
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="history-container">
+    <div class="header">
+        <h1>📋 Historique des scans</h1>
+        <a href="{{ path('scanner_index') }}" class="btn-back">← Retour au scanner</a>
+    </div>
+
+    <div class="stats">
+        <p>Total: <strong>{{ total }}</strong> scan(s) | Page {{ currentPage }} sur {{ totalPages }}</p>
+    </div>
+
+    {% if scans|length > 0 %}
+        {% for scan in scans %}
+        <div class="scan-item {% if scan.success %}success{% else %}error{% endif %}">
+            <div class="scan-header">
+                <div>
+                    <strong style="color: #00ffaa;">{{ scan.language|upper }}</strong>
+                    <span class="scan-meta">
+                        - {{ scan.createdAt|date('d/m/Y H:i:s') }}
+                    </span>
+                    {% if scan.success and scan.score %}
+                        <span class="score-badge 
+                            {% if scan.score >= 70 %}score-high
+                            {% elseif scan.score >= 40 %}score-medium
+                            {% else %}score-low{% endif %}">
+                            Score: {{ scan.score }}/100
+                        </span>
+                    {% endif %}
+                </div>
+                {% if scan.success %}
+                    <a href="{{ path('scanner_result', {id: scan.id}) }}" class="btn-view">
+                        Voir les détails →
+                    </a>
+                {% else %}
+                    <span style="color: #ff4d4d;">❌ Erreur</span>
+                {% endif %}
+            </div>
+            {% if scan.summary %}
+                <p style="color: #ccc; margin-top: 10px;">{{ scan.summary|slice(0, 150) }}{% if scan.summary|length > 150 %}...{% endif %}</p>
+            {% endif %}
+            {% if not scan.success and scan.errorMessage %}
+                <p style="color: #ff4d4d; margin-top: 10px; font-size: 0.9rem;">{{ scan.errorMessage }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if totalPages > 1 %}
+        <div class="pagination">
+            {% if currentPage > 1 %}
+                <a href="{{ path('scanner_history', {page: currentPage - 1}) }}">← Précédent</a>
+            {% endif %}
+            
+            {% for page in 1..totalPages %}
+                {% if page == currentPage %}
+                    <span class="current">{{ page }}</span>
+                {% else %}
+                    <a href="{{ path('scanner_history', {page: page}) }}">{{ page }}</a>
+                {% endif %}
+            {% endfor %}
+            
+            {% if currentPage < totalPages %}
+                <a href="{{ path('scanner_history', {page: currentPage + 1}) }}">Suivant →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <h2>📭 Aucun scan trouvé</h2>
+            <p>Vous n'avez pas encore effectué d'analyse de code.</p>
+            <a href="{{ path('scanner_index') }}" class="btn-view" style="display: inline-block; margin-top: 20px;">
+                Effectuer votre premier scan →
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

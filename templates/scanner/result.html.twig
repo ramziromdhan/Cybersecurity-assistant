@@ -1,0 +1,244 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Résultat d'analyse - Scanner{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: linear-gradient(135deg, #0d0f1a, #1a1f2e);
+        font-family: 'Poppins', sans-serif;
+        color: #fff;
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    .result-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .header h1 {
+        font-size: 2.5rem;
+        background: linear-gradient(90deg, #00ffaa, #00e0ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .btn-back {
+        padding: 10px 20px;
+        background: rgba(255,255,255,0.1);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    .btn-back:hover {
+        background: rgba(255,255,255,0.2);
+    }
+
+    .summary-card {
+        background: rgba(255,255,255,0.05);
+        padding: 30px;
+        border-radius: 15px;
+        border: 1px solid rgba(255,255,255,0.1);
+        margin-bottom: 30px;
+    }
+
+    .score-display {
+        text-align: center;
+        margin: 20px 0;
+    }
+
+    .score-value {
+        font-size: 4rem;
+        font-weight: 700;
+        margin: 10px 0;
+    }
+
+    .score-high { color: #2cbf5f; }
+    .score-medium { color: #ffa500; }
+    .score-low { color: #ff4d4d; }
+
+    .vulnerabilities-list {
+        margin-top: 30px;
+    }
+
+    .vulnerability-item {
+        background: rgba(255,255,255,0.03);
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        border-left: 4px solid;
+    }
+
+    .severity-critique { border-left-color: #ff4d4d; }
+    .severity-haute { border-left-color: #ff6b6b; }
+    .severity-moyenne { border-left-color: #ffa500; }
+    .severity-faible { border-left-color: #57a6ff; }
+
+    .vuln-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .vuln-type {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #00ffaa;
+    }
+
+    .severity-badge {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .severity-critique .severity-badge { background: #ff4d4d; }
+    .severity-haute .severity-badge { background: #ff6b6b; }
+    .severity-moyenne .severity-badge { background: #ffa500; }
+    .severity-faible .severity-badge { background: #57a6ff; }
+
+    .recommendations {
+        margin-top: 30px;
+        background: rgba(255,255,255,0.05);
+        padding: 25px;
+        border-radius: 15px;
+    }
+
+    .recommendations ul {
+        list-style: none;
+        padding: 0;
+    }
+
+    .recommendations li {
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .recommendations li:before {
+        content: "✓ ";
+        color: #00ffaa;
+        font-weight: bold;
+        margin-right: 10px;
+    }
+
+    .code-preview {
+        background: rgba(0,0,0,0.3);
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+        overflow-x: auto;
+    }
+
+    .code-preview pre {
+        margin: 0;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+
+    .meta-info {
+        display: flex;
+        gap: 20px;
+        color: #ccc;
+        font-size: 0.9rem;
+        margin-top: 20px;
+    }
+</style>
+
+<div class="result-container">
+    <div class="header">
+        <h1>📊 Résultat d'analyse</h1>
+        <a href="{{ path('scanner_index') }}" class="btn-back">← Retour au scanner</a>
+    </div>
+
+    {% if not scan.success %}
+        <div class="summary-card">
+            <h2 style="color: #ff4d4d;">❌ Erreur lors de l'analyse</h2>
+            <p>{{ scan.errorMessage }}</p>
+        </div>
+    {% else %}
+        <div class="summary-card">
+            <div class="score-display">
+                {% if scan.score %}
+                    <div class="score-value 
+                        {% if scan.score >= 70 %}score-high
+                        {% elseif scan.score >= 40 %}score-medium
+                        {% else %}score-low{% endif %}">
+                        {{ scan.score }}/100
+                    </div>
+                {% endif %}
+                <p>{{ scan.summary }}</p>
+            </div>
+
+            <div class="meta-info">
+                <span>📅 {{ scan.createdAt|date('d/m/Y H:i:s') }}</span>
+                <span>🔤 Langage: {{ scan.language|upper }}</span>
+                {% if scan.modelUsed %}
+                    <span>🤖 Modèle: {{ scan.modelUsed }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if scan.vulnerabilities|length > 0 %}
+        <div class="vulnerabilities-list">
+            <h2 style="color: #00ffaa; margin-bottom: 20px;">
+                🔴 Vulnérabilités détectées ({{ scan.vulnerabilities|length }})
+            </h2>
+
+            {% for vuln in scan.vulnerabilities %}
+            <div class="vulnerability-item severity-{{ vuln.severity|lower }}">
+                <div class="vuln-header">
+                    <span class="vuln-type">{{ vuln.type }}</span>
+                    <span class="severity-badge">{{ vuln.severity }}</span>
+                </div>
+                <p style="margin: 10px 0; color: #ccc;">{{ vuln.description }}</p>
+                {% if vuln.location %}
+                    <p style="color: #999; font-size: 0.9rem;">📍 {{ vuln.location }}</p>
+                {% endif %}
+                {% if vuln.line %}
+                    <p style="color: #999; font-size: 0.9rem;">📄 Ligne: {{ vuln.line }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="summary-card">
+            <h2 style="color: #2cbf5f;">✅ Aucune vulnérabilité détectée</h2>
+            <p>Votre code semble sécurisé !</p>
+        </div>
+        {% endif %}
+
+        {% if scan.recommendations|length > 0 %}
+        <div class="recommendations">
+            <h2 style="color: #00ffaa; margin-bottom: 20px;">💡 Recommandations</h2>
+            <ul>
+                {% for recommendation in scan.recommendations %}
+                <li>{{ recommendation }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if scan.code %}
+        <div class="code-preview" style="margin-top: 30px;">
+            <h3 style="margin-bottom: 15px; color: #00ffaa;">📄 Code analysé</h3>
+            <pre>{{ scan.code }}</pre>
+        </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

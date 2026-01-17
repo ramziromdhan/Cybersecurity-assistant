@@ -146,11 +146,11 @@
 
     {% if app.user %}
 
-        <a href="" class="btn-glass">🚀 Start Scanning</a>
-        <a href="" class="btn-glass">Logout</a>
+        <a href="{{ path('scanner_index') }}" class="btn-glass">🚀 Start Scanning</a>
+        <a href="{{ path('app_logout') }}" class="btn-glass">Logout</a>
     {% else %}
-        <a href="" class="btn-glass">🔐 Sign In</a>
-        <a href="" class="btn-glass">✨ Create Account</a>
+        <a href="{{ path('app_login') }}" class="btn-glass">🔐 Sign In</a>
+        <a href="{{ path('app_register') }}" class="btn-glass">✨ Create Account</a>
     {% endif %}
 
     <div class="floating-card">
